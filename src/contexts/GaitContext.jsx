@@ -9,6 +9,7 @@ export const GaitProvider = ({ children }) => {
   const [metrics, setMetrics] = useState(null);
   const [events, setEvents] = useState([]);
   const [cameras, setCameras] = useState([]);
+  const [cameraSources, setCameraSources] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -16,12 +17,13 @@ export const GaitProvider = ({ children }) => {
   const fetchState = useCallback(async () => {
     try {
       setLoading(true);
-      const [healthRes, statusRes, metricsRes, eventsRes, camsRes] = await Promise.allSettled([
+      const [healthRes, statusRes, metricsRes, eventsRes, camsRes, sourcesRes] = await Promise.allSettled([
         gaitApi.getHealth(),
         gaitApi.getStatus(),
         gaitApi.getMetrics(),
         gaitApi.getEvents(),
         gaitApi.getCameras(),
+        gaitApi.getCameraSources(),
       ]);
 
       if (healthRes.status === 'fulfilled') setHealth(healthRes.value);
@@ -29,6 +31,7 @@ export const GaitProvider = ({ children }) => {
       if (metricsRes.status === 'fulfilled') setMetrics(metricsRes.value);
       if (eventsRes.status === 'fulfilled') setEvents(eventsRes.value);
       if (camsRes.status === 'fulfilled') setCameras(camsRes.value);
+      if (sourcesRes.status === 'fulfilled') setCameraSources(sourcesRes.value);
 
       setError(null);
     } catch (err) {
@@ -58,6 +61,21 @@ export const GaitProvider = ({ children }) => {
     };
   }, [fetchState]);
 
+  const discoverSources = async () => {
+    try {
+      const sources = await gaitApi.discoverCameraSources();
+      setCameraSources(sources);
+      return sources;
+    } catch (err) {
+      console.error('[GaitContext] Discovery error:', err);
+      throw err;
+    }
+  };
+
+  const probeCamera = async (source, sourceType, backend) => {
+    return gaitApi.probeCamera(source, sourceType, backend);
+  };
+
   const identifyImage = async (file, cameraId) => {
     const event = await gaitApi.identifyImage(file, cameraId);
     setEvents((prev) => [event, ...prev.slice(0, 99)]);
@@ -74,8 +92,18 @@ export const GaitProvider = ({ children }) => {
     return newEvents;
   };
 
-  const startCamera = async (cameraId, source, location) => {
-    const res = await gaitApi.startCamera(cameraId, source, location);
+  const startCamera = async (
+    cameraId,
+    zoneId,
+    source,
+    sourceType = 'auto',
+    captureBackend = 'auto',
+    location = 'Surveillance Zone',
+    width = 640,
+    height = 480,
+    fps = 30
+  ) => {
+    const res = await gaitApi.startCamera(cameraId, zoneId, source, sourceType, captureBackend, location, width, height, fps);
     fetchState();
     return res;
   };
@@ -98,14 +126,18 @@ export const GaitProvider = ({ children }) => {
     metrics,
     events,
     cameras,
+    cameraSources,
     isConnected,
     loading,
     error,
-    refreshState: fetchState,
+    fetchState,
+    discoverSources,
+    probeCamera,
     identifyImage,
     analyzeVideo,
     startCamera,
     stopCamera,
+    getStreamUrl: gaitApi.getStreamUrl,
     enrollSubject,
   };
 
@@ -113,9 +145,9 @@ export const GaitProvider = ({ children }) => {
 };
 
 export const useGait = () => {
-  const context = useContext(GaitContext);
-  if (!context) {
+  const ctx = useContext(GaitContext);
+  if (!ctx) {
     throw new Error('useGait must be used within a GaitProvider');
   }
-  return context;
+  return ctx;
 };
