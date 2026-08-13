@@ -27,21 +27,6 @@ export const gaitApi = {
   getEvents: () => request('/events'),
   getCameras: () => request('/cameras'),
 
-  getCameraSources: () => request('/camera-sources'),
-  discoverCameraSources: () => request('/camera-sources/discover', { method: 'POST' }),
-
-  probeCamera: async (source, sourceType = 'auto', captureBackend = 'auto') => {
-    return request('/cameras/probe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        source,
-        source_type: sourceType,
-        capture_backend: captureBackend,
-      }),
-    });
-  },
-
   identifyImage: async (file, cameraId = 'upload-image') => {
     const formData = new FormData();
     formData.append('file', file);
@@ -61,31 +46,11 @@ export const gaitApi = {
     });
   },
 
-  startCamera: async (
-    cameraId,
-    zoneId = 'Z01',
-    source = '0',
-    sourceType = 'auto',
-    captureBackend = 'auto',
-    location = 'Surveillance Zone',
-    width = 640,
-    height = 480,
-    fps = 30
-  ) => {
+  startCamera: async (cameraId, source, location = 'Surveillance Zone') => {
     return request('/cameras/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        camera_id: cameraId,
-        zone_id: zoneId,
-        source,
-        source_type: sourceType,
-        capture_backend: captureBackend,
-        location,
-        width: parseInt(width, 10),
-        height: parseInt(height, 10),
-        fps: parseFloat(fps),
-      }),
+      body: JSON.stringify({ camera_id: cameraId, source, location }),
     });
   },
 
@@ -96,8 +61,6 @@ export const gaitApi = {
       body: JSON.stringify({ camera_id: cameraId }),
     });
   },
-
-  getStreamUrl: (cameraId) => `${API_BASE}/api/v1/cameras/${cameraId}/stream`,
 
   enrollSubject: async (personId, files) => {
     const formData = new FormData();
