@@ -1,0 +1,172 @@
+/* ── ARGUS Gait Engine System Status HUD ── */
+.gait-status-card {
+    background: rgba(18, 23, 31, 0.90);
+    border: 1px solid rgba(92, 225, 230, 0.20);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    color: #E8ECF1;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 15px rgba(0, 229, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.gait-status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 0.75rem;
+}
+
+.gait-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.gait-led {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.gait-led.healthy {
+    background: #00E676;
+    box-shadow: 0 0 10px #00E676;
+    animation: ledPulse 1.8s infinite;
+}
+
+.gait-led.degraded {
+    background: #FF5252;
+    box-shadow: 0 0 10px #FF5252;
+}
+
+@keyframes ledPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.85); opacity: 0.6; }
+}
+
+.gait-status-header h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #FFF;
+    letter-spacing: 0.5px;
+}
+
+.gait-status-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.gait-conn-badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 0.2rem 0.6rem;
+    border-radius: 50px;
+    letter-spacing: 0.5px;
+}
+
+.gait-conn-badge.ws {
+    background: rgba(0, 229, 255, 0.15);
+    color: #00E5FF;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.2);
+}
+
+.gait-conn-badge.polling {
+    background: rgba(255, 255, 255, 0.08);
+    color: #B0BEC5;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.gait-health-badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 0.2rem 0.6rem;
+    border-radius: 50px;
+    letter-spacing: 0.5px;
+}
+
+.gait-health-badge.healthy {
+    background: rgba(0, 230, 118, 0.15);
+    color: #00E676;
+    border: 1px solid rgba(0, 230, 118, 0.4);
+}
+
+.gait-health-badge.degraded {
+    background: rgba(255, 82, 82, 0.15);
+    color: #FF5252;
+    border: 1px solid rgba(255, 82, 82, 0.4);
+}
+
+.gait-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.6rem;
+}
+
+.gait-metric-box {
+    background: rgba(10, 14, 20, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 0.65rem 0.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.gait-metric-box:hover {
+    border-color: rgba(92, 225, 230, 0.3);
+    transform: translateY(-1px);
+}
+
+.gait-metric-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #90A4AE;
+    letter-spacing: 0.5px;
+}
+
+.gait-metric-value {
+    font-size: 1.05rem;
+    font-weight: 900;
+    font-family: monospace;
+    line-height: 1.1;
+}
+
+.gait-metric-value.device { color: #00E5FF; }
+.gait-metric-value.identities { color: #00E676; }
+.gait-metric-value.embeddings { color: #FFAB00; }
+.gait-metric-value.cameras { color: #BA68C8; }
+
+.gait-status-loading-banner,
+.gait-status-offline-banner {
+    background: rgba(22, 28, 38, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.gait-status-offline-banner {
+    border-color: rgba(255, 82, 82, 0.4);
+    background: rgba(255, 82, 82, 0.1);
+    color: #FF8A80;
+}
+
+@media (max-width: 600px) {
+    .gait-metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

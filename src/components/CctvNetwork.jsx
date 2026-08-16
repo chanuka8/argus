@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft, Video, Radio, Plus, MapPin, Wifi,
-    Cpu, Eye, X, Bell, User as UserIcon
+    Cpu, Eye, X, Bell, User as UserIcon, Play, Square,
+    Activity, ShieldCheck, AlertCircle, RefreshCw
 } from 'lucide-react';
 import { SURVEILLANCE_ZONES, CCTV_CAMERAS as INITIAL_CAMERAS } from '../utils/cctvService';
 import { getDeviceGPS } from '../utils/geoService';
+import { gaitApi } from '../services/gaitApi';
 import logo from '../assets/logo.png';
 import Notifications from './Notifications';
 import UserProfileModal from './UserProfileModal';
@@ -21,7 +23,7 @@ const loadInitialCameras = () => {
         try {
             parsedCustom = JSON.parse(storedCustom);
         } catch (err) {
-            console.error("Error parsing custom CCTV nodes:", err);
+            console.error(err);
         }
     }
     return [...INITIAL_CAMERAS, ...parsedCustom];
@@ -30,7 +32,7 @@ const loadInitialCameras = () => {
 const CctvNetwork = ({ isAdmin = false }) => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
-    const { events, cameras: activeGaitCameras, startCamera, stopCamera } = useGait();
+    const { events, cameras: activeGaitCameras, health, startCamera, stopCamera } = useGait();
 
     const [showNotifications, setShowNotifications] = useState(false);
     const [showProfile, setShowProfile] = useState(false);
@@ -38,90 +40,152 @@ const CctvNetwork = ({ isAdmin = false }) => {
     const [allCameras, setAllCameras] = useState(loadInitialCameras);
     const [showAddModal, setShowAddModal] = useState(false);
     const [selectedCamStream, setSelectedCamStream] = useState(null);
-    const [isDetectingGPS, setIsDetectingGPS] = useState(false);
 
-    const createInitialCamState = () => ({
+    // Card-level worker pending state and errors
+    const [pendingActionMap, setPendingActionMap] = useState({}); // { [camId]: 'STARTING' | 'STOPPING' }
+    const [cardErrorMap, setCardErrorMap] = useState({}); // { [camId]: string }
+    const [previewErrorMap, setPreviewErrorMap] = useState({}); // { [camId]: boolean }
+
+    // Form state for deploying new camera node
+    const [newCam, setNewCam] = useState({
         id: `CCTV-${Math.floor(100 + Math.random() * 900)}`,
         name: '',
         lat: '',
         lng: '',
         resolution: '4K IR PTZ Stream & AI Face Recognition',
-        ip: `192.168.${Math.floor(10 + Math.random() * 80)}.${Math.floor(10 + Math.random() * 240)}`,
-        status: 'ONLINE'
+        ip: '192.168.10.' + Math.floor(20 + Math.random() * 80)
     });
-
-    const [newCam, setNewCam] = useState(createInitialCamState);
+    const [isDetectingGPS, setIsDetectingGPS] = useState(false);
 
     const activeZone = SURVEILLANCE_ZONES.find(z => z.id === activeZoneId) || SURVEILLANCE_ZONES[0];
     const currentZoneCameras = allCameras.filter(c => c.zoneId === activeZoneId || (!c.zoneId && activeZoneId === 'Z01'));
+    const isEngineOnline = health?.status === 'healthy';
+
+    // Source of Truth: resolve active worker strictly from backend GET /api/v1/cameras
+    const getActiveWorkerInfo = (camId) => {
+        if (!Array.isArray(activeGaitCameras)) return null;
+        return activeGaitCameras.find(c => c.camera_id === camId && c.status === 'ACTIVE') || null;
+    };
+
+    const getWorkerState = (camId) => {
+        if (pendingActionMap[camId] === 'STARTING') return 'SEARCHING FOR CAMERA';
+        if (pendingActionMap[camId] === 'STOPPING') return 'STOPPING';
+        const activeWorker = getActiveWorkerInfo(camId);
+        if (activeWorker && activeWorker.status === 'ACTIVE' && activeWorker.processed_frames > 0) {
+            return 'AI WORKER ACTIVE';
+        }
+        if (activeWorker && activeWorker.status === 'ACTIVE') {
+            return 'STARTING';
+        }
+        if (cardErrorMap[camId]) return 'WORKER ERROR';
+        return 'CONFIGURED';
+    };
+
+    // Automatic Source Resolution Start Handler
+    const handleStartWorker = async (cam) => {
+        const camId = cam.id;
+        setCardErrorMap(prev => ({ ...prev, [camId]: null }));
+        setPreviewErrorMap(prev => ({ ...prev, [camId]: false }));
+        setPendingActionMap(prev => ({ ...prev, [camId]: 'STARTING' }));
+
+        try {
+            await startCamera(
+                camId,
+                'auto',
+                `${activeZone.name} — ${cam.name}`,
+                activeZone.id
+            );
+        } catch (err) {
+            console.error(`[CctvNetwork] Start worker error for ${camId}:`, err);
+            setCardErrorMap(prev => ({
+                ...prev,
+                [camId]: err.message || 'No free connected or registered camera source is available.'
+            }));
+        } finally {
+            setPendingActionMap(prev => ({ ...prev, [camId]: null }));
+        }
+    };
+
+    // Stop Worker Handler
+    const handleStopWorker = async (camId) => {
+        setCardErrorMap(prev => ({ ...prev, [camId]: null }));
+        setPreviewErrorMap(prev => ({ ...prev, [camId]: false }));
+        setPendingActionMap(prev => ({ ...prev, [camId]: 'STOPPING' }));
+
+        try {
+            await stopCamera(camId);
+        } catch (err) {
+            console.error(`[CctvNetwork] Stop worker error for ${camId}:`, err);
+            setCardErrorMap(prev => ({
+                ...prev,
+                [camId]: err.message || 'Failed to stop worker.'
+            }));
+        } finally {
+            setPendingActionMap(prev => ({ ...prev, [camId]: null }));
+        }
+    };
 
     const handleAutoDetectGPS = async () => {
         setIsDetectingGPS(true);
-        const locationData = await getDeviceGPS();
-        setIsDetectingGPS(false);
-
-        if (locationData && locationData.lat && locationData.lng) {
+        try {
+            const pos = await getDeviceGPS();
             setNewCam(prev => ({
                 ...prev,
-                lat: locationData.lat.toFixed(6),
-                lng: locationData.lng.toFixed(6)
+                lat: pos.lat.toFixed(6),
+                lng: pos.lng.toFixed(6)
             }));
-        } else {
-            alert("Could not detect precise device GPS location. Please enter manually.");
+        } catch (err) {
+            alert("Could not retrieve GPS coordinates: " + err.message);
+        } finally {
+            setIsDetectingGPS(false);
         }
     };
 
     const handleAddCameraSubmit = (e) => {
         e.preventDefault();
-        if (!newCam.name || !newCam.lat || !newCam.lng) {
-            alert("Please complete landmark name and GPS coordinates.");
-            return;
-        }
-
-        const cameraNode = {
+        const cameraToAdd = {
             id: newCam.id,
-            name: newCam.name,
             zoneId: activeZoneId,
-            status: newCam.status,
-            resolution: newCam.resolution,
+            name: newCam.name,
             lat: parseFloat(newCam.lat),
             lng: parseFloat(newCam.lng),
+            status: 'ONLINE',
+            resolution: newCam.resolution,
             ip: newCam.ip,
             isCustom: true
         };
 
-        const existingCustomStr = localStorage.getItem('argus_custom_cctv_nodes');
-        let existingCustom = [];
-        if (existingCustomStr) {
-            try { existingCustom = JSON.parse(existingCustomStr); } catch (err) { console.error(err); }
-        }
-        const updatedCustom = [cameraNode, ...existingCustom];
-        localStorage.setItem('argus_custom_cctv_nodes', JSON.stringify(updatedCustom));
+        const updated = [...allCameras, cameraToAdd];
+        setAllCameras(updated);
 
-        setAllCameras(prev => [cameraNode, ...prev]);
+        const stored = localStorage.getItem('argus_custom_cctv_nodes');
+        let parsed = [];
+        if (stored) {
+            try { parsed = JSON.parse(stored); } catch (err) { console.error(err); }
+        }
+        parsed.push(cameraToAdd);
+        localStorage.setItem('argus_custom_cctv_nodes', JSON.stringify(parsed));
+
         setShowAddModal(false);
-        setNewCam(createInitialCamState());
-        alert(`Node ${cameraNode.id} deployed to ${activeZone.name}`);
+        setNewCam({
+            id: `CCTV-${Math.floor(100 + Math.random() * 900)}`,
+            name: '',
+            lat: '',
+            lng: '',
+            resolution: '4K IR PTZ Stream & AI Face Recognition',
+            ip: '192.168.10.' + Math.floor(20 + Math.random() * 80)
+        });
     };
 
-    const isGaitWorkerActive = (camId) => {
-        return activeGaitCameras.some(c => c.camera_id === camId && c.status === 'ACTIVE');
-    };
-
-    const toggleGaitWorker = async (cam) => {
-        if (isGaitWorkerActive(cam.id)) {
-            await stopCamera(cam.id);
-        } else {
-            await startCamera(cam.id, cam.ip || '0', cam.name);
-        }
-    };
-
-    const streamEvents = selectedCamStream
-        ? events.filter(e => e.camera_id === selectedCamStream.id || e.camera_id === 'upload-image')
-        : [];
+    const streamEvents = events.filter(e => selectedCamStream && e.camera_id === selectedCamStream.id);
+    // Active Workers Count strictly from backend GET /api/v1/cameras with status ACTIVE
+    const activeZoneWorkersCount = Array.isArray(activeGaitCameras)
+        ? activeGaitCameras.filter(c => c.status === 'ACTIVE' && currentZoneCameras.some(zc => zc.id === c.camera_id)).length
+        : 0;
 
     return (
         <div className="cctv-page-container">
+            {/* Standard Global Command Header */}
             <header className="command-header">
                 <div className="header-brand-group">
                     <button className="icon-btn back-btn" onClick={() => navigate(isAdmin ? '/admin/dashboard' : '/dashboard')} title="Return to Dashboard">
@@ -164,6 +228,7 @@ const CctvNetwork = ({ isAdmin = false }) => {
             )}
 
             <main className="cctv-workspace">
+                {/* PRESERVED: Left Zone / Sidebar Navigation */}
                 <aside className="cctv-sidebar-zones">
                     <div className="zones-sidebar-header">
                         <h3>SURVEILLANCE SECTORS</h3>
@@ -196,18 +261,28 @@ const CctvNetwork = ({ isAdmin = false }) => {
                     </div>
                 </aside>
 
+                {/* CCTV Tactical Page Content & 3-Column Node Grid */}
                 <section className="cctv-main-content">
+                    {/* Header Banner with Status Pills */}
                     <div className="cctv-zone-header-banner">
-                        <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <h2>{activeZone.name} ({activeZone.id})</h2>
-                                <span className="grid-status-live">
-                                    <Radio size={14} className="activity-spin" /> SENTINEL GRID ACTIVE
+                        <div className="banner-left-info">
+                            <h2 className="banner-main-title">CCTV Zones & Camera Workers</h2>
+                            <p className="banner-subtitle">
+                                Real-time OpenCV camera capture, USB webcams, RTSP/HTTP streams & gait recognition
+                            </p>
+
+                            <div className="banner-status-pills-row">
+                                <span className={`status-pill ${isEngineOnline ? 'online' : 'offline'}`}>
+                                    <span className={`status-pill-dot ${isEngineOnline ? 'online' : 'offline'}`} />
+                                    AI Recognition Engine: {isEngineOnline ? 'ONLINE' : 'OFFLINE'}
+                                </span>
+                                <span className="status-pill info">
+                                    Total Sentinel Nodes: <strong>{currentZoneCameras.length}</strong>
+                                </span>
+                                <span className="status-pill active-workers">
+                                    <Activity size={13} /> Active Workers: <strong>{activeZoneWorkersCount}</strong>
                                 </span>
                             </div>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0.25rem 0 0 0' }}>
-                                {activeZone.description} | Installed Sentinel Nodes: <strong>{currentZoneCameras.length}</strong>
-                            </p>
                         </div>
 
                         {isAdmin && (
@@ -217,22 +292,112 @@ const CctvNetwork = ({ isAdmin = false }) => {
                         )}
                     </div>
 
+                    {/* Section Subheader */}
+                    <div className="cctv-section-subheader">
+                        <h3>DEPLOYED SENTINEL CAMERA NODES — {activeZone.name.toUpperCase()} ({activeZone.id})</h3>
+                        <span>Auto-Source Binding Enabled (USB / RTSP / HTTP)</span>
+                    </div>
+
+                    {/* Responsive 3-Column Node Cards Grid */}
                     <div className="cctv-grid-nodes">
                         {currentZoneCameras.map((cam) => {
-                            const isGaitActive = isGaitWorkerActive(cam.id);
+                            const workerState = getWorkerState(cam.id);
+                            const activeWorker = getActiveWorkerInfo(cam.id);
+                            const isWorkerActive = workerState === 'AI WORKER ACTIVE' && !!activeWorker && activeWorker.processed_frames > 0;
+                            const isSearching = workerState === 'SEARCHING FOR CAMERA';
+                            const isStarting = workerState === 'STARTING';
+                            const isStopping = workerState === 'STOPPING';
+                            const cardError = cardErrorMap[cam.id];
+                            const previewError = previewErrorMap[cam.id];
+
                             return (
-                                <div key={cam.id} className="cctv-node-card">
+                                <div key={cam.id} className={`cctv-node-card ${isWorkerActive ? 'worker-active-glow' : ''}`}>
+                                    {/* Card Header */}
                                     <div className="node-card-header">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                        <div className="node-header-left">
                                             <Video size={16} color={cam.status === 'ONLINE' ? '#00E5FF' : '#FF5252'} />
                                             <span className="node-id-tag">{cam.id}</span>
                                             {cam.isCustom && <span className="custom-badge-cctv">CUSTOM</span>}
                                         </div>
-                                        <span className={`node-status-badge ${cam.status.toLowerCase()}`}>
-                                            {cam.status}
-                                        </span>
+
+                                        <div className="node-header-badges">
+                                            <span className={`worker-lifecycle-badge ${workerState.toLowerCase().replace(/\s+/g, '-')}`}>
+                                                {workerState}
+                                            </span>
+                                            <span className={`node-status-badge ${cam.status.toLowerCase()}`}>
+                                                {cam.status}
+                                            </span>
+                                        </div>
                                     </div>
 
+                                    {/* Cybernetic Scan Viewport with Live Feed */}
+                                    <div className={`cybernetic-scan-viewport ${isWorkerActive && !previewError ? 'has-live-stream' : ''}`}>
+                                        {isWorkerActive && !previewError ? (
+                                            <div className="live-stream-feed-wrapper">
+                                                <img
+                                                    src={gaitApi.getCameraStreamUrl(cam.id)}
+                                                    alt={`Live stream from ${cam.name}`}
+                                                    className="live-video-stream-img"
+                                                    onError={() => setPreviewErrorMap(prev => ({ ...prev, [cam.id]: true }))}
+                                                />
+                                                <div className="stream-hud-overlay">
+                                                    <div className="stream-hud-top">
+                                                        <span className="stream-live-tag">
+                                                            <span className="red-live-dot" /> LIVE
+                                                        </span>
+                                                        <span className="stream-fps-tag">
+                                                            FPS: {activeWorker?.fps || 0}
+                                                        </span>
+                                                    </div>
+                                                    <div className="stream-hud-bottom">
+                                                        <span>Resolved: <strong>{activeWorker?.resolved_source_label || activeWorker?.source || 'Host Camera'}</strong></span>
+                                                        <span className="hud-time">{new Date().toLocaleTimeString()}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="scan-laser-line" />
+                                            </div>
+                                        ) : isWorkerActive && previewError ? (
+                                            <div className="stream-fallback-error">
+                                                <AlertCircle size={26} color="#FF5252" />
+                                                <span>LIVE PREVIEW UNAVAILABLE</span>
+                                                <span style={{ fontSize: '0.7rem', color: '#90A4AE' }}>Resolved: {activeWorker?.resolved_source_label || 'Host Camera'}</span>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <div className="scan-watermark">
+                                                    <span>LIVE 2D GEI SCANNER</span>
+                                                    <span>ARGUS CV ENGINE</span>
+                                                </div>
+
+                                                <div className="scan-center-display">
+                                                    {isSearching ? (
+                                                        <div className="scan-standby-indicator">
+                                                            <RefreshCw size={28} className="spin-icon" color="#00E5FF" />
+                                                            <span className="scan-status-text searching">SEARCHING AVAILABLE SOURCES...</span>
+                                                        </div>
+                                                    ) : isStarting ? (
+                                                        <div className="scan-standby-indicator">
+                                                            <RefreshCw size={28} className="spin-icon" color="#00E5FF" />
+                                                            <span className="scan-status-text searching">INITIALIZING LIVE PREVIEW...</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="scan-standby-indicator">
+                                                            <ShieldCheck size={28} color="#90A4AE" />
+                                                            <span className="scan-status-text standby">STANDBY — CLICK START WORKER</span>
+                                                            <span className="scan-source-tag">Static IP: {cam.ip}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="scan-footer-meta">
+                                                    <span>MODE: 2D_GEI_BIOMETRIC</span>
+                                                    <span>{new Date().toLocaleTimeString()}</span>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+
+                                    {/* Node Meta Details */}
                                     <div className="node-card-body">
                                         <h4 className="node-title">{cam.name}</h4>
                                         <div className="node-meta-row">
@@ -242,18 +407,55 @@ const CctvNetwork = ({ isAdmin = false }) => {
                                         <div className="node-capability-tag">{cam.resolution}</div>
                                     </div>
 
-                                    <div className="node-card-actions" style={{ display: 'flex', gap: '0.5rem' }}>
+                                    {/* Telemetry Metrics Row */}
+                                    <div className="node-telemetry-metrics">
+                                        <div className="metric-pill">
+                                            <span className="metric-k">SOURCE</span>
+                                            <span className="metric-v">
+                                                {isWorkerActive ? (activeWorker?.resolved_source_label || activeWorker?.resolved_source_type?.toUpperCase() || 'ASSIGNED') : 'Not assigned'}
+                                            </span>
+                                        </div>
+                                        <div className="metric-pill">
+                                            <span className="metric-k">FRAMES</span>
+                                            <span className="metric-v">{isWorkerActive ? (activeWorker?.processed_frames || 0) : 0}</span>
+                                        </div>
+                                        <div className="metric-pill">
+                                            <span className="metric-k">FPS</span>
+                                            <span className="metric-v">{isWorkerActive ? (activeWorker?.fps || 0) : 0}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Card Error Alert Banner */}
+                                    {cardError && (
+                                        <div className="card-error-alert">
+                                            <AlertCircle size={14} />
+                                            <span>{cardError}</span>
+                                        </div>
+                                    )}
+
+                                    {/* Card Action Buttons */}
+                                    <div className="node-card-actions">
                                         <button className="btn-view-stream flex-1" onClick={() => setSelectedCamStream(cam)}>
-                                            <Eye size={14} /> Live Stream
+                                            <Eye size={14} /> Stream
                                         </button>
-                                        <button
-                                            className={`px-3 py-1.5 rounded text-xs font-bold transition-colors ${
-                                                isGaitActive ? 'bg-green-800 hover:bg-green-700 text-green-200' : 'bg-purple-900/80 hover:bg-purple-800 text-purple-200'
-                                            }`}
-                                            onClick={() => toggleGaitWorker(cam)}
-                                        >
-                                            {isGaitActive ? '🟢 Gait AI Active' : '▶️ Start Gait Worker'}
-                                        </button>
+
+                                        {isWorkerActive ? (
+                                            <button
+                                                className="btn-worker-stop flex-1"
+                                                onClick={() => handleStopWorker(cam.id)}
+                                                disabled={isStopping}
+                                            >
+                                                <Square size={13} /> {isStopping ? 'Stopping...' : 'Stop Worker'}
+                                            </button>
+                                        ) : (
+                                            <button
+                                                className="btn-worker-start flex-1"
+                                                onClick={() => handleStartWorker(cam)}
+                                                disabled={isSearching || isStarting}
+                                            >
+                                                <Play size={13} /> {isSearching ? 'Searching...' : isStarting ? 'Starting...' : 'Start Worker'}
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             );
@@ -262,36 +464,61 @@ const CctvNetwork = ({ isAdmin = false }) => {
                 </section>
             </main>
 
-            {/* Modal: Live Camera Stream Overlay */}
+            {/* Modal: Live Camera Stream View */}
             {selectedCamStream && (
                 <div className="cctv-modal-overlay">
-                    <div className="cctv-modal-card" style={{ maxWidth: '640px' }}>
+                    <div className="cctv-modal-card" style={{ maxWidth: '680px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
-                            <h3 style={{ margin: 0 }}>Sentinel Stream: {selectedCamStream.id}</h3>
+                            <h3 style={{ margin: 0, border: 'none', padding: 0 }}>
+                                Live Feed Monitor: {selectedCamStream.id} — {selectedCamStream.name}
+                            </h3>
                             <button onClick={() => setSelectedCamStream(null)} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}>
-                                <X size={24} />
+                                <X size={22} />
                             </button>
                         </div>
 
                         <div style={{ padding: '1rem 0' }}>
-                            <div className="simulated-feed-box" style={{ height: '260px', marginBottom: '1rem', border: '2px solid #00E5FF' }}>
-                                <div className="feed-watermark">
-                                    <span style={{ color: '#FF5252' }}>🔴 LIVE ENCRYPTED PROTOCOL STREAM</span>
-                                    <span>ARGUS 2D GEI BIOMETRIC RECON</span>
-                                </div>
-                                <div style={{ alignSelf: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                                    <Cpu size={36} color="#00E5FF" />
-                                    <span style={{ color: '#00E5FF', fontWeight: '800', fontSize: '0.9rem' }}>
-                                        ARGUS GAIT RECONGNITION WORKER {isGaitWorkerActive(selectedCamStream.id) ? 'ONLINE' : 'STANDBY'}
-                                    </span>
-                                </div>
+                            <div className="simulated-feed-box" style={{ height: '280px', marginBottom: '1rem', border: '2px solid #00E5FF', position: 'relative', overflow: 'hidden' }}>
+                                {getActiveWorkerInfo(selectedCamStream.id) ? (
+                                    <div className="live-stream-feed-wrapper" style={{ width: '100%', height: '100%' }}>
+                                        <img
+                                            src={gaitApi.getCameraStreamUrl(selectedCamStream.id)}
+                                            alt={selectedCamStream.name}
+                                            className="live-video-stream-img"
+                                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                                        />
+                                        <div className="stream-hud-overlay">
+                                            <div className="stream-hud-top">
+                                                <span className="stream-live-tag"><span className="red-live-dot" /> LIVE ENCRYPTED STREAM</span>
+                                                <span className="stream-fps-tag">FPS: {getActiveWorkerInfo(selectedCamStream.id)?.fps || 0}</span>
+                                            </div>
+                                            <div className="stream-hud-bottom">
+                                                <span>Resolved: <strong>{getActiveWorkerInfo(selectedCamStream.id)?.resolved_source_label || selectedCamStream.ip}</strong></span>
+                                                <span className="hud-time">{new Date().toLocaleTimeString()}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="feed-watermark">
+                                            <span style={{ color: '#FF5252' }}>🔴 LIVE ENCRYPTED PROTOCOL STREAM</span>
+                                            <span>ARGUS 2D GEI BIOMETRIC RECON</span>
+                                        </div>
+                                        <div style={{ alignSelf: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                                            <Cpu size={36} color="#00E5FF" />
+                                            <span style={{ color: '#00E5FF', fontWeight: '800', fontSize: '0.9rem' }}>
+                                                ARGUS GAIT RECOGNITION WORKER STANDBY (START WORKER TO VIEW LIVE FEED)
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             {streamEvents.length > 0 && (
-                                <div className="bg-gray-900 p-3 rounded-lg border border-gray-700 max-h-40 overflow-y-auto mb-3">
+                                <div className="rec-events-mini-list">
                                     <div className="text-xs font-bold text-gray-400 mb-2 uppercase">Live Detection Stream</div>
                                     {streamEvents.map(evt => (
-                                        <div key={evt.event_id} className="text-xs flex justify-between py-1 border-b border-gray-800">
+                                        <div key={evt.event_id} className="rec-event-mini-row">
                                             <span className="font-semibold text-green-400">{evt.identity} ({evt.decision})</span>
                                             <span className="font-mono text-cyan-400">{(evt.confidence * 100).toFixed(1)}% Match</span>
                                         </div>
@@ -299,7 +526,7 @@ const CctvNetwork = ({ isAdmin = false }) => {
                                 </div>
                             )}
 
-                            <div style={{ fontSize: '0.9rem', lineHeight: '1.6', color: 'var(--text-secondary)' }}>
+                            <div style={{ fontSize: '0.85rem', lineHeight: '1.6', color: '#90A4AE' }}>
                                 <div><strong>Landmark Installation:</strong> {selectedCamStream.name}</div>
                                 <div><strong>Assigned Sector:</strong> {activeZone.name}</div>
                                 <div><strong>Hardware Endpoint:</strong> <code>{selectedCamStream.ip}</code></div>
@@ -319,7 +546,7 @@ const CctvNetwork = ({ isAdmin = false }) => {
             {showAddModal && (
                 <div className="cctv-modal-overlay">
                     <form className="cctv-modal-card" onSubmit={handleAddCameraSubmit}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.75rem' }}>
                             <h3 style={{ margin: 0, border: 'none', padding: 0 }}>Deploy Custom CCTV Node ({activeZone.id})</h3>
                             <button type="button" onClick={() => setShowAddModal(false)} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}>
                                 <X size={22} />

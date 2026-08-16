@@ -1,0 +1,199 @@
+/* ── ARGUS Real-Time Recognition Stream ── */
+.rec-events-card {
+    background: rgba(18, 23, 31, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    color: #E8ECF1;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-height: 280px;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.rec-events-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.rec-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.rec-title-group h3 {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #FFF;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.rec-events-count-badge {
+    font-size: 0.7rem;
+    color: #00E5FF;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    padding: 2px 7px;
+    border-radius: 50px;
+    font-weight: 700;
+}
+
+.rec-filter-pills {
+    display: flex;
+    gap: 0.3rem;
+    background: rgba(10, 14, 20, 0.7);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rec-filter-btn {
+    background: transparent;
+    border: none;
+    color: #90A4AE;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.rec-filter-btn:hover {
+    color: #FFF;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.rec-filter-btn.active {
+    background: #00E5FF;
+    color: #0A0E12;
+    font-weight: 800;
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+}
+
+.rec-events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
+
+.rec-event-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+}
+
+.rec-event-item:hover {
+    background: rgba(92, 225, 230, 0.06);
+    border-color: rgba(92, 225, 230, 0.3);
+    transform: translateY(-1px);
+}
+
+.rec-event-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.rec-decision-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+}
+
+.rec-decision-badge.known {
+    background: rgba(0, 230, 118, 0.15);
+    color: #00E676;
+    border: 1px solid rgba(0, 230, 118, 0.4);
+}
+
+.rec-decision-badge.uncertain {
+    background: rgba(255, 171, 0, 0.15);
+    color: #FFAB00;
+    border: 1px solid rgba(255, 171, 0, 0.4);
+}
+
+.rec-decision-badge.unknown {
+    background: rgba(255, 82, 82, 0.15);
+    color: #FF5252;
+    border: 1px solid rgba(255, 82, 82, 0.4);
+}
+
+.rec-event-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.rec-event-identity {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #FFF;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rec-event-meta {
+    font-size: 0.7rem;
+    color: #90A4AE;
+}
+
+.rec-event-meta code {
+    color: #00E5FF;
+    font-family: monospace;
+}
+
+.rec-event-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.2rem;
+    flex-shrink: 0;
+}
+
+.rec-event-confidence {
+    font-size: 0.8rem;
+    font-weight: 800;
+    font-family: monospace;
+    color: #00E5FF;
+}
+
+.rec-event-time {
+    font-size: 0.68rem;
+    color: #78909C;
+}
+
+.rec-events-empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: #78909C;
+    font-size: 0.85rem;
+    font-style: italic;
+}

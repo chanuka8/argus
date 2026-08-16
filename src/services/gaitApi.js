@@ -26,6 +26,7 @@ export const gaitApi = {
   getMetrics: () => request('/metrics'),
   getEvents: () => request('/events'),
   getCameras: () => request('/cameras'),
+  getCameraStreamUrl: (cameraId) => `${API_BASE}/api/v1/cameras/${cameraId}/stream`,
 
   identifyImage: async (file, cameraId = 'upload-image') => {
     const formData = new FormData();
@@ -46,11 +47,11 @@ export const gaitApi = {
     });
   },
 
-  startCamera: async (cameraId, source, location = 'Surveillance Zone') => {
+  startCamera: async (cameraId, source = 'auto', location = 'Surveillance Zone', zoneId = null) => {
     return request('/cameras/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ camera_id: cameraId, source, location }),
+      body: JSON.stringify({ camera_id: cameraId, source, location, zone_id: zoneId }),
     });
   },
 

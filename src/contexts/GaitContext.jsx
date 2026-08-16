@@ -74,8 +74,8 @@ export const GaitProvider = ({ children }) => {
     return newEvents;
   };
 
-  const startCamera = async (cameraId, source, location) => {
-    const res = await gaitApi.startCamera(cameraId, source, location);
+  const startCamera = async (cameraId, source = 'auto', location = 'Surveillance Zone', zoneId = null) => {
+    const res = await gaitApi.startCamera(cameraId, source, location, zoneId);
     fetchState();
     return res;
   };
