@@ -94,9 +94,9 @@ const Dashboard = () => {
     }, []);
 
     const totalCases = cases.length;
-    const missingCases = cases.filter(c => c.caseType?.toLowerCase() === 'missing').length;
+    const missingCases = cases.filter(c => c.caseType?.toLowerCase() === 'missing' || c.status?.toLowerCase() === 'missing').length;
     const investigatingCases = cases.filter(c => c.status?.toLowerCase() === 'investigating').length;
-    const foundCases = cases.filter(c => c.status?.toLowerCase() === 'found' || c.status?.toLowerCase() === 'closed').length;
+    const foundCases = cases.filter(c => c.status?.toLowerCase() === 'found' || c.status?.toLowerCase() === 'closed' || c.status?.toLowerCase() === 'resolved').length;
     const coldCases = cases.filter(c => c.status?.toLowerCase() === 'cold').length;
 
     return (
@@ -120,7 +120,7 @@ const Dashboard = () => {
                         </div>
                         <div className="user-text-info">
                             <span className="user-name">{currentUser?.displayName || currentUser?.email || 'Officer'}</span>
-                            <span className="user-role">INVESTIGATOR</span>
+                            <span className="user-role">{currentUser?.role ? currentUser.role.toUpperCase() : 'INVESTIGATOR'}</span>
                         </div>
                     </div>
 

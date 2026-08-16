@@ -98,22 +98,29 @@ const History = () => {
         }
     };
 
-    const filteredAndSortedCases = cases.filter(c => {
-        const term = searchTerm.toLowerCase();
-        return c.name.toLowerCase().includes(term) ||
-               c.nic.toLowerCase().includes(term) ||
-               c.id.toLowerCase().includes(term);
-    }).sort((a, b) => {
-        if (sortBy === 'date-desc') {
-            return b.createdDate - a.createdDate;
-        } else if (sortBy === 'date-asc') {
-            return a.createdDate - b.createdDate;
-        } else if (sortBy === 'name-asc') {
-            return a.name.localeCompare(b.name);
-        } else if (sortBy === 'name-desc') {
-            return b.name.localeCompare(a.name);
+    const filteredCases = cases.filter(c => {
+        const query = searchTerm.toLowerCase();
+        return (
+            c.name.toLowerCase().includes(query) ||
+            c.nic.toLowerCase().includes(query) ||
+            c.id.toLowerCase().includes(query) ||
+            c.status.toLowerCase().includes(query)
+        );
+    });
+
+    const filteredAndSortedCases = [...filteredCases].sort((a, b) => {
+        switch (sortBy) {
+            case 'date-desc':
+                return b.createdDate - a.createdDate;
+            case 'date-asc':
+                return a.createdDate - b.createdDate;
+            case 'name-asc':
+                return a.name.localeCompare(b.name);
+            case 'name-desc':
+                return b.name.localeCompare(a.name);
+            default:
+                return 0;
         }
-        return 0;
     });
 
     const currentSortLabel = sortOptions.find(opt => opt.value === sortBy)?.label || 'Sort by';

@@ -91,7 +91,7 @@ const CctvNetwork = ({ isAdmin = false }) => {
     };
 
     const isGaitWorkerActive = (camId) => {
-        return activeGaitCameras.some(c => c.camera_id === camId && c.status === 'ACTIVE');
+        return activeGaitCameras.some(c => c.camera_id === camId && (c.status === 'ACTIVE' || c.status === 'RUNNING' || c.status === 'running'));
     };
 
     const handleToggleGaitWorker = async (cam) => {
@@ -102,7 +102,7 @@ const CctvNetwork = ({ isAdmin = false }) => {
                 await stopCamera(cam.id);
                 setActionFeedback({ type: 'success', message: `Gait AI Worker stopped for camera [${cam.id}]` });
             } else {
-                const source = cam.ip ? `rtsp://${cam.ip}:554/live` : 'simulated-feed';
+                const source = cam.ip ? (cam.ip.startsWith('rtsp') || cam.ip.startsWith('http') ? cam.ip : `rtsp://${cam.ip}:554/live`) : 'simulated-feed';
                 await startCamera(cam.id, source, cam.name);
                 setActionFeedback({
                     type: 'success',
@@ -199,92 +199,74 @@ const CctvNetwork = ({ isAdmin = false }) => {
                 </div>
             </header>
 
-            <main className="cctv-body">
-                {/* Navigation Header */}
-                <div className="cctv-nav-header">
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <Video size={28} color="#00E5FF" />
-                            <span>CCTV Zones</span>
-                        </h1>
-                        <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)' }}>
-                            Geospatial AI camera sector management and automated pursuit alert telemetry
-                        </p>
-                    </div>
-                    <div className="nav-stats-pills" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                        <div className="status-pill active">
-                            <span className="status-dot"></span>
-                            <span>AI Recognition Engine: 36 FPS [ONLINE]</span>
-                        </div>
-                        <div className="status-pill">
-                            <Wifi size={14} color="#00E5FF" />
-                            <span>Active Nodes: {allCameras.length}</span>
-                        </div>
-                        <div className="status-pill">
-                            <Radio size={14} color="#5CE1E6" />
-                            <span>Active Gait Workers: {activeGaitCameras.length}</span>
-                        </div>
-                    </div>
+            {actionFeedback && (
+                <div className={`cctv-toast ${actionFeedback.type}`} style={{
+                    position: 'fixed',
+                    bottom: '2rem',
+                    right: '2rem',
+                    zIndex: 9999,
+                    background: actionFeedback.type === 'success' ? '#0b382c' : '#4a1111',
+                    border: `1px solid ${actionFeedback.type === 'success' ? '#06D6A0' : '#FF5252'}`,
+                    borderRadius: '8px',
+                    padding: '1rem 1.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                    color: '#fff',
+                    maxWidth: '450px'
+                }}>
+                    {actionFeedback.type === 'success' ? <CheckCircle size={20} color="#06D6A0" /> : <AlertTriangle size={20} color="#FF5252" />}
+                    <span style={{ fontSize: '0.9rem', whiteSpace: 'pre-line' }}>{actionFeedback.message}</span>
+                    <button onClick={() => setActionFeedback(null)} style={{ background: 'transparent', border: 'none', color: '#fff', marginLeft: 'auto', cursor: 'pointer' }}>
+                        <X size={16} />
+                    </button>
                 </div>
+            )}
 
-                {actionFeedback && (
-                    <div
-                        style={{
-                            margin: '0 0 1rem 0',
-                            padding: '0.85rem 1.25rem',
-                            borderRadius: '8px',
-                            fontSize: '0.9rem',
-                            fontWeight: 600,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            background: actionFeedback.type === 'success' ? 'rgba(6, 214, 160, 0.15)' : 'rgba(255, 107, 107, 0.15)',
-                            border: actionFeedback.type === 'success' ? '1px solid #06D6A0' : '1px solid #FF6B6B',
-                            color: actionFeedback.type === 'success' ? '#06D6A0' : '#FF6B6B',
-                        }}
-                    >
-                        <span>{actionFeedback.message}</span>
-                        <button onClick={() => setActionFeedback(null)} style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}>
-                            <X size={16} />
-                        </button>
+            <main className="cctv-network-main">
+                {/* Surveillance Zones Control Ribbon */}
+                <div className="zone-tabs-ribbon">
+                    <div className="zone-tabs-list">
+                        {SURVEILLANCE_ZONES.map((zone) => (
+                            <button
+                                key={zone.id}
+                                className={`zone-tab-btn ${activeZoneId === zone.id ? 'active' : ''}`}
+                                onClick={() => setActiveZoneId(zone.id)}
+                            >
+                                <span className="zone-badge">{zone.id}</span>
+                                <span className="zone-name">{zone.name.split('(')[0]}</span>
+                            </button>
+                        ))}
                     </div>
-                )}
 
-                {/* Zone Sector Tabs */}
-                <div className="zone-tabs-section">
-                    <div className="tabs-list">
-                        {SURVEILLANCE_ZONES.map((z) => {
-                            const isSelected = z.id === activeZoneId;
-                            const count = allCameras.filter(c => c.zoneId === z.id || (!c.zoneId && z.id === 'Z01')).length;
-                            return (
-                                <button
-                                    key={z.id}
-                                    type="button"
-                                    className={`zone-tab-btn ${isSelected ? 'selected' : ''}`}
-                                    onClick={() => setActiveZoneId(z.id)}
-                                >
-                                    <Radio size={16} color={isSelected ? '#00E5FF' : '#888'} />
-                                    <span>{z.id}: {z.name.split('(')[0].trim()} ({count})</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                    <button
-                        className="deploy-cam-btn"
-                        onClick={() => setShowAddModal(true)}
-                    >
-                        <Plus size={18} />
-                        <span>Deploy CCTV Node in {activeZone.id}</span>
+                    <button className="btn-deploy-cctv" onClick={() => setShowAddModal(true)}>
+                        <Plus size={16} />
+                        <span>Deploy CCTV Node</span>
                     </button>
                 </div>
 
-                {/* Active Zone Summary Card */}
-                <div className="zone-summary-card">
-                    <div className="zone-summary-left">
-                        <h2>{activeZone.name}</h2>
-                        <p>{activeZone.description || 'High-density commercial and transit junction equipped with real-time biometric video surveillance and automated alert broadcasting.'}</p>
+                {/* Zone Telemetry Overview */}
+                <div className="zone-stats-overview">
+                    <div className="zone-stat-header">
+                        <div className="zone-stat-title">
+                            <Radio size={20} className="pulse-radio" color="#00E5FF" />
+                            <h2>Sector {activeZone.id}: {activeZone.name}</h2>
+                        </div>
+                        <p className="zone-desc">{activeZone.description}</p>
                     </div>
-                    <div className="zone-summary-right">
+
+                    <div className="zone-metrics-strip">
+                        <div className="zone-metric-box">
+                            <span className="metric-label">Active Surveillance Perimeter</span>
+                            <span className="metric-value">{activeZone.landmark}</span>
+                        </div>
+                        <div className="zone-metric-box">
+                            <span className="metric-label">Nodes Online</span>
+                            <span className="metric-value" style={{ color: '#00E5FF' }}>
+                                {activeZoneCameras.length} Active Nodes
+                            </span>
+                        </div>
                         <div className="zone-metric-box">
                             <span className="metric-label">Sector Radius</span>
                             <span className="metric-value">{Math.round((activeZone.radius || 4000)/1000)} km</span>
@@ -418,14 +400,19 @@ const CctvNetwork = ({ isAdmin = false }) => {
                 </section>
             </main>
 
-            {/* Modal: Live Camera Stream Overlay */}
+            {/* Modal: Live Camera Stream & Biometrics */}
             {selectedCamStream && (
                 <div className="cctv-modal-overlay">
-                    <div className="cctv-modal-card" style={{ maxWidth: '640px' }}>
+                    <div className="cctv-modal-card" style={{ maxWidth: '680px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
-                            <h3 style={{ margin: 0 }}>Sentinel Stream: {selectedCamStream.id}</h3>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <Video size={20} color="#00E5FF" />
+                                <h3 style={{ margin: 0, border: 'none', padding: 0 }}>
+                                    Secure CCTV Node: {selectedCamStream.id}
+                                </h3>
+                            </div>
                             <button onClick={() => setSelectedCamStream(null)} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}>
-                                <X size={24} />
+                                <X size={22} />
                             </button>
                         </div>
 
