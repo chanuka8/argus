@@ -60,11 +60,20 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchCases = async () => {
             try {
-                const querySnapshot = await getDocs(collection(db, "cases"));
-                const caseList = querySnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                }));
+                let querySnapshot = await getDocs(collection(db, "victims"));
+                if (querySnapshot.empty) {
+                    querySnapshot = await getDocs(collection(db, "cases"));
+                }
+                const caseList = querySnapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: doc.id,
+                        caseId: data.caseId || doc.id,
+                        name: data.name || data.fullName || 'Unknown Person',
+                        status: data.status || 'Investigating',
+                        ...data
+                    };
+                });
                 setCases(caseList);
             } catch (error) {
                 console.error("Error fetching cases: ", error);

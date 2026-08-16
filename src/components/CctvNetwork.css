@@ -1,434 +1,349 @@
-/* ── CCTV Surveillance & Zone Command Center Styles ── */
-
-.cctv-network-container {
-    width: 100%;
+/* ── CCTV Sentinel Network Page Styles ── */
+.cctv-page-container {
+    width: 100vw;
     min-height: 100vh;
-    background: var(--grad-bg);
+    background: #0B0E13;
+    background: radial-gradient(circle at 15% 20%, #111B28 0%, #0B0E13 60%), radial-gradient(circle at 85% 80%, #0F1D2A 0%, #0B0E13 60%);
     background-attachment: fixed;
-    color: var(--text-primary);
+    color: #E8ECF1;
     display: flex;
     flex-direction: column;
-    padding-bottom: 3rem;
+    overflow-x: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-.cctv-nav-header {
+.cctv-workspace {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.5rem 2rem;
+    flex: 1;
+    min-height: calc(100vh - 70px);
+    align-items: stretch;
+}
+
+/* ── Surveillance Sectors Sidebar ── */
+.cctv-sidebar-zones {
+    width: 340px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: rgba(18, 23, 31, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.zones-sidebar-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 1.2rem 2.5rem;
-    background: rgba(22, 25, 29, 0.85);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.nav-left-group {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-}
-
-.back-action-btn {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.5rem 0.9rem;
-    color: #a0e4e8;
+.zones-sidebar-header h3 {
     font-size: 0.85rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.back-action-btn:hover {
-    background: rgba(92, 225, 230, 0.15);
-    border-color: var(--sky);
-    transform: translateX(-2px);
-}
-
-.cctv-main-title h1 {
-    font-size: 1.6rem;
     font-weight: 800;
-    background: linear-gradient(135deg, #FFF, var(--sky));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #90A4AE;
+    letter-spacing: 1px;
+    text-transform: uppercase;
     margin: 0;
 }
 
-.cctv-main-title p {
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    margin: 0.2rem 0 0 0;
-}
-
-.nav-stats-pills {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
-.status-pill {
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid var(--border);
-    border-radius: 30px;
-    padding: 0.4rem 0.9rem;
-    font-size: 0.78rem;
+.zones-sidebar-header span {
+    font-size: 0.72rem;
+    color: #00E5FF;
+    background: rgba(0, 229, 255, 0.12);
+    padding: 2px 8px;
+    border-radius: 4px;
     font-weight: 700;
-    color: #e8ecf1;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
 }
 
-.status-pill.active {
-    border-color: #00E5FF;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
-}
-
-.status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #4CAF50;
-    box-shadow: 0 0 8px #4CAF50;
-}
-
-.cctv-body {
-    max-width: 1400px;
-    width: 100%;
-    margin: 2rem auto 0;
-    padding: 0 2.5rem;
+.zones-list-group {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
-}
-
-/* ── Zone Tabs Bar ── */
-.zone-tabs-section {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    background: var(--surface);
-    padding: 0.75rem 1.25rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-}
-
-.tabs-list {
-    display: flex;
     gap: 0.75rem;
-    flex-wrap: wrap;
+    overflow-y: auto;
+    flex: 1;
 }
 
-.zone-tab-btn {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 0.6rem 1.1rem;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--text-secondary);
+.zone-item-card {
+    background: rgba(22, 28, 38, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 1rem;
     cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.zone-tab-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-}
-
-.zone-tab-btn.selected {
-    background: rgba(0, 229, 255, 0.15);
-    border-color: #00E5FF;
-    color: #00E5FF;
-    box-shadow: 0 0 15px rgba(0, 229, 255, 0.25);
-}
-
-.deploy-cam-btn {
-    background: linear-gradient(135deg, var(--teal), #00ACC1);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 0.6rem 1.2rem;
-    font-weight: 800;
-    font-size: 0.85rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    box-shadow: 0 4px 12px rgba(0, 172, 193, 0.35);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.deploy-cam-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 172, 193, 0.5);
-}
-
-/* ── Active Zone Summary Banner ── */
-.zone-summary-card {
-    background: linear-gradient(135deg, rgba(22, 28, 36, 0.95), rgba(15, 45, 60, 0.9));
-    border: 1px solid rgba(0, 229, 255, 0.3);
-    border-radius: var(--radius-lg);
-    padding: 1.75rem 2rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 2rem;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+    transition: all 0.25s ease;
     position: relative;
     overflow: hidden;
 }
 
-.zone-summary-left h2 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: #FFF;
-    margin: 0 0 0.5rem 0;
+.zone-item-card:hover {
+    background: rgba(28, 36, 48, 0.95);
+    border-color: rgba(92, 225, 230, 0.35);
+    transform: translateY(-2px);
 }
 
-.zone-summary-left p {
-    font-size: 0.92rem;
-    color: #B2EBF2;
-    margin: 0;
-    max-width: 650px;
-    line-height: 1.5;
+.zone-item-card.active {
+    border-color: #00E5FF;
+    background: rgba(0, 229, 255, 0.08);
+    box-shadow: 0 0 15px rgba(0, 229, 255, 0.15);
 }
 
-.zone-summary-right {
+.zone-item-card.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: #00E5FF;
+}
+
+.zone-card-top {
     display: flex;
-    gap: 2rem;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.4rem;
 }
 
-.zone-metric-box {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.2rem;
-}
-
-.metric-label {
+.zone-id-badge {
     font-size: 0.75rem;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    font-weight: 800;
+    color: #00E5FF;
+    background: rgba(0, 229, 255, 0.15);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+}
+
+.zone-status-pill {
+    font-size: 0.72rem;
+    color: #00E676;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
     font-weight: 700;
 }
 
-.metric-value {
-    font-size: 1.3rem;
+.zone-name-title {
+    font-size: 0.95rem;
     font-weight: 800;
-    color: #00E5FF;
+    color: #FFF;
+    margin: 0 0 0.3rem 0;
+    line-height: 1.3;
 }
 
-/* ── CCTV Camera Grid ── */
-.cctv-grid-section {
+.zone-desc-text {
+    font-size: 0.75rem;
+    color: #90A4AE;
+    margin: 0;
+    line-height: 1.35;
+}
+
+/* ── Main Content & Sentinel Grid ── */
+.cctv-main-content {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 1.2rem;
+    gap: 1.25rem;
+    min-width: 0;
 }
 
-.cctv-grid-header {
+.cctv-zone-header-banner {
+    background: linear-gradient(135deg, rgba(17, 24, 39, 0.9), rgba(15, 29, 42, 0.9));
+    border: 1px solid rgba(92, 225, 230, 0.2);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
-.cctv-grid-header h3 {
-    font-size: 1.25rem;
+.cctv-zone-header-banner h2 {
+    font-size: 1.35rem;
     font-weight: 800;
-    color: var(--mist);
+    color: #FFF;
     margin: 0;
 }
 
-.cameras-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 1.75rem;
-}
-
-/* ── Camera Card ── */
-.cctv-camera-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.cctv-camera-card:hover {
-    border-color: var(--sky);
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-}
-
-.cam-card-header {
-    padding: 1rem 1.25rem;
-    background: rgba(255, 255, 255, 0.02);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.cam-id-tag {
-    font-size: 0.82rem;
+.grid-status-live {
+    font-size: 0.7rem;
     font-weight: 800;
-    color: var(--sky);
-    background: rgba(92, 225, 230, 0.15);
-    padding: 0.25rem 0.65rem;
-    border-radius: 6px;
+    color: #00E676;
+    background: rgba(0, 230, 118, 0.15);
+    border: 1px solid rgba(0, 230, 118, 0.4);
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     letter-spacing: 0.5px;
 }
 
-.cam-status-indicator {
-    font-size: 0.75rem;
+.btn-add-cctv-node {
+    background: linear-gradient(135deg, #00E5FF, #00B0FF);
+    color: #0A0E12;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.85rem;
     font-weight: 800;
-    color: #4CAF50;
+    cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 15px rgba(0, 229, 255, 0.3);
 }
 
-.cam-card-body {
+.btn-add-cctv-node:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 229, 255, 0.5);
+}
+
+.cctv-grid-nodes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.25rem;
+}
+
+/* ── Sentinel Node Card ── */
+.cctv-node-card {
+    background: rgba(22, 28, 38, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
     padding: 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    flex: 1;
-}
-
-.cam-card-body h4 {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin: 0;
-}
-
-/* Simulated AI Surveillance Feed Preview */
-.simulated-feed-box {
+    transition: all 0.25s ease;
     position: relative;
-    width: 100%;
-    height: 170px;
-    background: #0A0E12;
-    border: 1px solid rgba(0, 229, 255, 0.25);
-    border-radius: 8px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 0.6rem;
-    background-image: 
-        radial-gradient(circle, rgba(0, 229, 255, 0.08) 1px, transparent 1px),
-        linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px);
-    background-size: 20px 20px, 100% 4px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
-.feed-watermark {
-    font-size: 0.72rem;
+.cctv-node-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(92, 225, 230, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    background: rgba(28, 36, 48, 0.95);
+}
+
+.node-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 0.75rem;
+}
+
+.node-id-tag {
+    font-size: 0.82rem;
     font-weight: 800;
-    color: rgba(255, 255, 255, 0.6);
-    font-family: monospace;
-    display: flex;
-    justify-content: space-between;
-}
-
-.radar-target-box {
-    align-self: center;
-    border: 2px dashed #00E5FF;
-    border-radius: 6px;
-    padding: 0.5rem 1rem;
     color: #00E5FF;
-    font-size: 0.75rem;
-    font-weight: 800;
-    background: rgba(0, 229, 255, 0.1);
-    box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
-    animation: pulse 2s infinite;
+    background: rgba(0, 229, 255, 0.12);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-family: monospace;
 }
 
-.feed-telemetry {
-    font-size: 0.68rem;
-    color: #A0E4E8;
-    font-family: monospace;
-    background: rgba(0, 0, 0, 0.6);
-    padding: 0.25rem 0.5rem;
+.custom-badge-cctv {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #FFD166;
+    background: rgba(255, 209, 102, 0.15);
+    border: 1px solid rgba(255, 209, 102, 0.3);
+    padding: 1px 6px;
     border-radius: 4px;
 }
 
-.cam-specs-list {
+.node-status-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+
+.node-status-badge.online {
+    color: #00E676;
+    background: rgba(0, 230, 118, 0.15);
+    border: 1px solid rgba(0, 230, 118, 0.3);
+}
+
+.node-status-badge.offline {
+    color: #FF5252;
+    background: rgba(255, 82, 82, 0.15);
+    border: 1px solid rgba(255, 82, 82, 0.3);
+}
+
+.node-card-body {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    font-size: 0.84rem;
+    gap: 0.6rem;
+    flex: 1;
 }
 
-.spec-row {
+.node-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #FFF;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.node-meta-row {
     display: flex;
-    justify-content: space-between;
-    color: var(--text-secondary);
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: #90A4AE;
+    align-items: center;
 }
 
-.spec-val {
-    color: #e8ecf1;
-    font-weight: 600;
-}
-
-.cam-card-actions {
+.node-meta-row span {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.node-capability-tag {
+    font-size: 0.74rem;
+    color: #A0E4E8;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 5px 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.node-card-actions {
+    display: flex;
     gap: 0.6rem;
     margin-top: auto;
 }
 
-.trigger-alarm-btn {
-    background: linear-gradient(135deg, #FF6F00, #D84315);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 0.65rem 1rem;
-    font-weight: 800;
-    font-size: 0.85rem;
+.btn-view-stream {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(92, 225, 230, 0.25);
+    color: #E8ECF1;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    box-shadow: 0 4px 12px rgba(255, 111, 0, 0.35);
-}
-
-.trigger-alarm-btn:hover {
-    transform: scale(1.02);
-    box-shadow: 0 6px 18px rgba(255, 111, 0, 0.5);
-}
-
-.stream-details-btn {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: 6px;
-    padding: 0.55rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
+    gap: 0.4rem;
     transition: all 0.2s ease;
 }
 
-.stream-details-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: #a0e4e8;
+.btn-view-stream:hover {
+    background: rgba(92, 225, 230, 0.15);
+    border-color: #00E5FF;
+    color: #FFF;
 }
 
 /* ── Modal & Form Overlay ── */
@@ -448,58 +363,51 @@
 }
 
 .cctv-modal-card {
-    background: var(--surface);
+    background: #14181F;
     border: 1px solid rgba(0, 229, 255, 0.4);
-    border-radius: var(--radius-lg);
+    border-radius: 16px;
     width: 100%;
-    max-width: 540px;
+    max-width: 560px;
     padding: 2rem;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-}
-
-.cctv-modal-card h3 {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: #FFF;
-    margin: 0;
-    border-bottom: 2px solid var(--border);
-    padding-bottom: 0.75rem;
+    gap: 1.25rem;
+    color: #E8ECF1;
 }
 
 .form-group-cctv {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.45rem;
 }
 
 .form-group-cctv label {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    color: var(--text-secondary);
+    color: #90A4AE;
 }
 
 .form-group-cctv input, .form-group-cctv select {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
-    padding: 0.75rem 1rem;
+    padding: 0.7rem 0.9rem;
     color: #FFF;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s ease;
 }
 
 .form-group-cctv input:focus, .form-group-cctv select:focus {
     border-color: #00E5FF;
-    outline: none;
     box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
 }
 
 .coords-row-cctv {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1rem;
+    gap: 0.75rem;
 }
 
 .gps-detect-row {
@@ -510,57 +418,77 @@
 
 .btn-auto-gps {
     background: rgba(92, 225, 230, 0.15);
-    border: 1px solid var(--sky);
-    color: var(--sky);
+    border: 1px solid #00E5FF;
+    color: #00E5FF;
     border-radius: 6px;
-    padding: 0.4rem 0.8rem;
-    font-size: 0.78rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
     font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
+    transition: all 0.2s ease;
 }
 
 .btn-auto-gps:hover {
-    background: var(--sky);
+    background: #00E5FF;
     color: #0A0E12;
 }
 
 .modal-actions-cctv {
     display: flex;
     justify-content: flex-end;
-    gap: 1rem;
+    gap: 0.75rem;
     margin-top: 0.5rem;
 }
 
 .btn-cancel-cctv {
     background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    padding: 0.65rem 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #90A4AE;
+    padding: 0.6rem 1.2rem;
     border-radius: 8px;
     font-weight: 700;
     cursor: pointer;
 }
 
 .btn-submit-cctv {
-    background: #00E5FF;
+    background: linear-gradient(135deg, #00E5FF, #00B0FF);
     color: #0A0E12;
     border: none;
-    padding: 0.65rem 1.5rem;
+    padding: 0.6rem 1.4rem;
     border-radius: 8px;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
 }
 
-@media (max-width: 900px) {
-    .zone-summary-card {
+.simulated-feed-box {
+    position: relative;
+    width: 100%;
+    background: #0A0E12;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.75rem;
+}
+
+.feed-watermark {
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-family: monospace;
+    display: flex;
+    justify-content: space-between;
+}
+
+@media (max-width: 1100px) {
+    .cctv-workspace {
         flex-direction: column;
-        align-items: flex-start;
+        padding: 1rem;
     }
-    .cctv-body, .cctv-nav-header {
-        padding: 1rem 1.25rem;
+    .cctv-sidebar-zones {
+        width: 100%;
     }
 }
